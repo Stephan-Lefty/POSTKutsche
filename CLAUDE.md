@@ -5,7 +5,7 @@ Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 
 ## Hier war Schluss (Stand 2026-11-29)
 
-800 Tests. Ein Fehler, der seit dem ersten Mastodon-Versand mitlief und
+806 Tests. Ein Fehler, der seit dem ersten Mastodon-Versand mitlief und
 nichts kaputtmachte – deshalb fiel er nie auf.
 
 **Bildbeschreibungen gingen nie mit.** In `_eine_fassung` stand
@@ -43,9 +43,26 @@ zum Text passt statt zum Bild – am 2026-11-29 auf naturlust.net gesehen, wo
 zwei Alternativtexte die Wanderung benannten statt das Motiv (»Mit dem Rad
 durchs Karwendeltal« bei einem Bild ohne Rad).
 
-**Wofür das gebraucht wurde:** Am selben Tag sind 16 Mastodon-Fassungen für
-Naturlust angelegt worden – die 15 jüngsten Beiträge plus Adventskalender.
-Auf Mastodon ist der Alternativtext keine Höflichkeit, sondern erwartet.
+**Wofür das gebraucht wurde:** Am selben Tag sind 44 Mastodon-Fassungen für
+Naturlust angelegt worden – alle Beiträge seit dem 1. Juli plus
+Adventskalender, zweimal täglich vom 30.11. bis 21.12. Auf Mastodon ist der
+Alternativtext keine Höflichkeit, sondern erwartet.
+
+**Die Warteschlange wird jetzt abgetragen, nicht ausgeschüttet.** Bisher
+ging alles Fällige in derselben Minute hinaus – nach drei Tagen ohne
+Rechner wären das sieben Beiträge am Stück gewesen. `versand.ABSTAND` hält
+30 Minuten zwischen zweien im selben Netzwerk; der Rest bleibt offen und
+kommt beim nächsten Lauf wieder vorbei. Das kostet nichts, weil der Timer
+ohnehin alle fünf Minuten nachsieht.
+
+Zwei Dinge daran sind nicht beliebig: Der Abstand gilt **je Netzwerk**
+(eigene Zeitleisten, eigene Konten), und gedrosselt wird nur das Nachholen –
+zwischen zwei geplanten Terminen liegen ohnehin Stunden.
+
+**Beim Testen der Drosselung die Uhr nicht vorstellen.** Der Zeitstempel in
+`fassungen.gesendet` kommt aus der echten Uhr; ein gefälschtes »jetzt« in
+der Vergangenheit lässt ihn in der Zukunft liegen, und die Rechnung dreht
+sich um. Richtig ist, den gesendet-Wert zurückzudatieren.
 
 ## Hier war Schluss (Stand 2026-10-29)
 

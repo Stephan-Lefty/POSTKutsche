@@ -9,9 +9,10 @@ spät erscheint, ist ein Ärgernis; einer, der ungewollt erscheint, steht
 from __future__ import annotations
 
 import unittest
+from datetime import timedelta
 from unittest import mock
 
-from postkutsche import versand
+from postkutsche import versand, zeiten
 from postkutsche.ablage import (
     BEITRAG_ENTWURF,
     BEITRAG_ERLEDIGT,
@@ -170,6 +171,88 @@ class Bildbeschreibung(Basis):
             versand.senden(self.ablage, konten, melden=lambda *a: None)
         self.assertEqual(gesendet.call_args[1]["bildbeschreibung"],
                          "Aus der Fassung")
+
+
+class WarteschlangeAbarbeiten(Basis):
+    """Lief der Rechner tagelang nicht, geht nicht alles auf einmal raus.
+
+    Sieben aufgelaufene Beiträge in derselben Minute sehen auf Mastodon
+    nach einem Schwall aus, und wer das Konto liest, scrollt an allem
+    vorbei. Zwischen zweien liegt deshalb ein Mindestabstand; die
+    Warteschlange wird nach und nach abgearbeitet.
+    """
+
+    def _stapel(self, wie_viele=3):
+        for i in range(wie_viele):
+            nummer = self.ablage.beitrag_anlegen(
+                self.projekt.id, f"2026-06-0{i + 1}T10:00:00Z",
+                zustand=BEITRAG_FREIGEGEBEN)
+            self.ablage.fassung_setzen(nummer, "mastodon", f"Text {i}.", "x")
+            self.ablage.beitrag_zustand(nummer, BEITRAG_FREIGEGEBEN)
+
+    def test_nur_einer_je_lauf(self):
+        self._stapel(3)
+        (gut, schlecht), gesendet = self._senden()
+        self.assertEqual((gut, schlecht), (1, 0))
+        self.assertEqual(gesendet.call_count, 1)
+
+    def test_die_uebrigen_bleiben_offen(self):
+        # Nicht gescheitert, nur noch nicht dran - sie müssen beim nächsten
+        # Lauf wieder auftauchen.
+        self._stapel(3)
+        self._senden()
+        offen = [e for e in versand.faellige(self.ablage)]
+        self.assertEqual(len(offen), 2)
+
+    def test_nach_dem_abstand_geht_der_naechste(self):
+        self._stapel(2)
+        self._senden()
+        # Den Sendezeitpunkt zurückdatieren, statt eine halbe Stunde zu
+        # warten. Andersherum - die Uhr vorstellen - geht nicht: Der
+        # Zeitstempel in der Ablage kommt aus der echten Uhr und läge dann
+        # in der Zukunft.
+        lange_her = (zeiten.lesen(zeiten.jetzt_utc())
+                     - timedelta(seconds=versand.ABSTAND + 60))
+        self.ablage.db.execute(
+            "UPDATE fassungen SET gesendet = ? WHERE gesendet IS NOT NULL",
+            (lange_her.strftime("%Y-%m-%dT%H:%M:%SZ"),))
+        self.ablage.db.commit()
+
+        (gut, _), _ = self._senden()
+        self.assertEqual(gut, 1)
+
+    def test_kurz_davor_wird_noch_gewartet(self):
+        # Die Gegenprobe: 29 Minuten reichen nicht.
+        self._stapel(2)
+        self._senden()
+        fast = (zeiten.lesen(zeiten.jetzt_utc())
+                - timedelta(seconds=versand.ABSTAND - 60))
+        self.ablage.db.execute(
+            "UPDATE fassungen SET gesendet = ? WHERE gesendet IS NOT NULL",
+            (fast.strftime("%Y-%m-%dT%H:%M:%SZ"),))
+        self.ablage.db.commit()
+
+        (gut, schlecht), _ = self._senden()
+        self.assertEqual((gut, schlecht), (0, 0))
+
+    def test_der_normalbetrieb_wird_nicht_gebremst(self):
+        # Ein einzelner fälliger Beitrag geht sofort raus, auch wenn
+        # gestern schon einer ging. Gedrosselt wird nur das Nachholen.
+        self._beitrag()
+        (gut, schlecht), _ = self._senden()
+        self.assertEqual((gut, schlecht), (1, 0))
+
+    def test_andere_netzwerke_bremsen_sich_nicht(self):
+        # Der Abstand gilt je Netzwerk: Mastodon und LinkedIn haben eigene
+        # Zeitleisten und eigene Konten.
+        self.ablage.fassung_vermerken(
+            self.ablage.fassung_setzen(
+                self.ablage.beitrag_anlegen(self.projekt.id, FRUEHER),
+                "linkedin", "Anderswo.", "x"),
+            FASSUNG_GESENDET)
+        self._beitrag()
+        (gut, _), _ = self._senden()
+        self.assertEqual(gut, 1)
 
 
 class WennEsSchiefgeht(Basis):

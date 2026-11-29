@@ -841,6 +841,24 @@ class Ablage:
         self.db.commit()
         self._beitrag_nachziehen(fassung_id)
 
+    def zuletzt_gesendet(self, netzwerk: str) -> str | None:
+        """Wann zuletzt etwas in dieses Netzwerk ging – UTC oder None.
+
+        Grundlage für die Drosselung beim Nachholen: Lief der Rechner drei
+        Tage nicht, sind sieben Beiträge auf einmal fällig. Ohne Abstand
+        gingen sie in derselben Minute raus.
+
+        Gezählt wird auch der Handbetrieb (`abgeholt`): Für die Zeitleiste
+        des Kontos macht es keinen Unterschied, auf welchem Weg ein Beitrag
+        dort gelandet ist.
+        """
+        zeile = self.db.execute(
+            """SELECT MAX(gesendet) AS zuletzt FROM fassungen
+               WHERE netzwerk = ? AND gesendet IS NOT NULL""",
+            (netzwerk,),
+        ).fetchone()
+        return zeile["zuletzt"] if zeile else None
+
     def _beitrag_nachziehen(self, fassung_id: int) -> None:
         """Setzt den Beitrag auf »erledigt«, sobald alle Fassungen draußen sind.
 

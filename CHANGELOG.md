@@ -26,6 +26,24 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   zurückgelesen. Wenn ein Tipp abläuft, sind die Daten, aus denen er entstand,
   längst weg – sie dort abzuholen ist der einzige Weg ohne doppelte Pflege.
 
+### Hinzugefügt
+
+- **Die Warteschlange wird abgearbeitet, nicht ausgeschüttet** (2026-11-29).
+  Lief der Rechner drei Tage nicht, sind sieben Beiträge auf einmal fällig –
+  und gingen bisher in derselben Minute hinaus. Auf Mastodon sieht das nach
+  einem Schwall aus, und wer das Konto liest, scrollt an allem vorbei.
+
+  Zwischen zwei Beiträgen im selben Netzwerk liegen jetzt mindestens
+  30 Minuten (`versand.ABSTAND`). Der Rest bleibt offen und kommt beim
+  nächsten Lauf wieder vorbei – der Timer sieht ohnehin alle fünf Minuten
+  nach. Eine Warteschlange von sieben ist damit nach dreieinhalb Stunden
+  abgetragen.
+
+  **Den Normalbetrieb berührt das nicht:** Zwischen zwei geplanten Terminen
+  liegen Stunden. Gedrosselt wird nur das Nachholen. Der Abstand gilt je
+  Netzwerk – Mastodon und LinkedIn haben eigene Zeitleisten und bremsen
+  sich nicht gegenseitig.
+
 ### Behoben
 
 - **Bildbeschreibungen gingen nie mit** (2026-11-29). `_eine_fassung` holte

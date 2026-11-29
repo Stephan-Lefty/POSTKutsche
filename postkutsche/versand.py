@@ -34,6 +34,18 @@ from .quellen.abrufen import AbrufFehler, holen as netz_holen
 #: Ab wann eine Verspätung erwähnenswert ist.
 VERSPAETUNG_MELDEN = 3600
 
+#: Mindestabstand zwischen zwei Beiträgen im selben Netzwerk, in Sekunden.
+#:
+#: Lief der Rechner drei Tage nicht, sind sieben Beiträge auf einmal fällig.
+#: Ohne Abstand gingen sie in derselben Minute hinaus – auf Mastodon sieht
+#: das nach einem Schwall aus, und wer das Konto liest, scrollt an allem
+#: vorbei. Mit Abstand wird die Warteschlange abgearbeitet, einer nach dem
+#: anderen, bis sie leer ist.
+#:
+#: Den Normalbetrieb berührt das nicht: Zwischen 11:30 und 17:30 liegen
+#: sechs Stunden.
+ABSTAND = 1800
+
 
 class VersandFehler(Exception):
     """Etwas fehlte. Die Meldung ist für Menschen gedacht."""
@@ -79,14 +91,28 @@ def senden(ablage, konten: dict[str, dict[str, Any]], bis: str | None = None,
         return 0, 0
 
     gut = schlecht = 0
+    # Je Netzwerk der Zeitpunkt, der für den Abstand zählt. Startwert ist
+    # der letzte echte Versand; innerhalb des Laufs wird mitgezählt, damit
+    # nicht alles Fällige in derselben Minute hinausgeht.
+    letzter = {}
     for eintrag in anstehend:
-        kennzeichen = f"{eintrag['projekt']} → {eintrag['netzwerk']}"
+        netz = eintrag["netzwerk"]
+        kennzeichen = f"{eintrag['projekt']} → {netz}"
         verspaetet = _verspaetung(eintrag["geplant"])
         zusatz = f" (verspätet um {verspaetet})" if verspaetet else ""
 
         if probelauf:
             melden(f"  würde senden: {kennzeichen}{zusatz}")
             gut += 1
+            continue
+
+        if netz not in letzter:
+            letzter[netz] = ablage.zuletzt_gesendet(netz)
+        wartezeit = _noch_warten(letzter[netz])
+        if wartezeit:
+            # Nicht gescheitert, nur noch nicht dran: Der Beitrag bleibt
+            # offen und kommt beim nächsten Lauf wieder vorbei.
+            melden(f"  später: {kennzeichen} – noch {wartezeit} Abstand")
             continue
 
         try:
@@ -104,6 +130,7 @@ def senden(ablage, konten: dict[str, dict[str, Any]], bis: str | None = None,
             eintrag["fassung"], ablage_modul.FASSUNG_GESENDET,
             fremd_adresse=ergebnis.get("url"),
         )
+        letzter[netz] = zeiten.jetzt_utc()
         melden(f"  gesendet: {kennzeichen}{zusatz} {ergebnis.get('url', '')}")
         gut += 1
 
@@ -222,6 +249,23 @@ def _beitrag_abschliessen(ablage, beitrag_id: int) -> None:
     if ablage_modul.FASSUNG_GESCHEITERT in zustaende:
         return  # Gescheitertes bleibt sichtbar, nicht stillschweigend erledigt
     ablage.beitrag_zustand(beitrag_id, ablage_modul.BEITRAG_ERLEDIGT)
+
+
+def _noch_warten(zuletzt: str | None) -> str | None:
+    """Wie lange noch, bis das Netzwerk wieder dran ist – oder None.
+
+    None heißt: jetzt gleich. Das ist der Normalfall; gewartet wird nur,
+    wenn in den letzten Minuten schon etwas hinausging.
+    """
+    if not zuletzt:
+        return None
+    vergangen = (zeiten.lesen(zeiten.jetzt_utc())
+                 - zeiten.lesen(zuletzt)).total_seconds()
+    offen = ABSTAND - vergangen
+    if offen <= 0:
+        return None
+    minuten = int(offen // 60) + 1
+    return f"{minuten} Minuten"
 
 
 def _verspaetung(geplant: str) -> str | None:
