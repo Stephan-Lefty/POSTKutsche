@@ -2041,6 +2041,29 @@ function fassungsblock(beitragId, f, quelle) {
     });
     block.append(reihe);
 
+    /* Was auf dem Bild zu sehen ist – für Menschen, die es nicht sehen.
+       Auf Mastodon ist das keine Kür, dort wird danach gefragt. Das Feld
+       steht direkt unter dem Bild, weil man zum Beschreiben hinsehen muss.
+       Nur fürs erste Bild bei Versand über die Schnittstelle; das zweite
+       geht ohnehin nur von Hand raus und wird dann dort beschrieben. */
+    f.bildtextFelder = [];
+    [[f.bild, f.bild_text, "Erstes Bild"],
+     [f.bild2, f.bild_text2, "Zweites Bild"]]
+      .filter(([quelle]) => quelle)
+      .forEach(([, wert, benennung], i) => {
+        const zeile = document.createElement("label");
+        zeile.className = "bildtext";
+        const kopf = document.createElement("span");
+        kopf.textContent = (f.bild2 ? `${benennung}: ` : "") + "Bildbeschreibung";
+        const eingabe = document.createElement("input");
+        eingabe.type = "text";
+        eingabe.value = wert || "";
+        eingabe.placeholder = "Was ist zu sehen?";
+        zeile.append(kopf, eingabe);
+        block.append(zeile);
+        f.bildtextFelder[i] = eingabe;
+      });
+
     /* Über die Schnittstelle geht nur das erste Bild raus. Das
        stillschweigend zu tun waere die schlechtere Loesung: Wer zwei Bilder
        ausgesucht hat, soll nicht erst am veroeffentlichten Beitrag merken,
@@ -2093,7 +2116,13 @@ function fassungsblock(beitragId, f, quelle) {
   sichern.textContent = "Übernehmen";
   sichern.onclick = async () => {
     try {
-      await hole("/api/bearbeiten", { fassung: f.id, text: feld.value });
+      const nutzlast = { fassung: f.id, text: feld.value };
+      // Nur mitschicken, was es auch gibt: Ohne Bild steht kein Feld da,
+      // und ein leerer Wert würde eine vorhandene Beschreibung löschen.
+      const felder = f.bildtextFelder || [];
+      if (felder[0]) nutzlast.bild_text = felder[0].value;
+      if (felder[1]) nutzlast.bild_text2 = felder[1].value;
+      await hole("/api/bearbeiten", nutzlast);
       melden("Übernommen.");
       blattOeffnen(beitragId);
       monatLaden();

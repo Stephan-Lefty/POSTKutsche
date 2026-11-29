@@ -24,7 +24,8 @@ from typing import Any, Iterable, Iterator
 # hebt bestehende Ablagen dann Schritt für Schritt an.
 #
 # 2 (2026-08-31): ein zweites Bild je Fassung, Spalte `bild_pfad2`.
-SCHEMA_FASSUNG = 2
+# 3 (2026-11-29): Bildbeschreibungen, Spalten `bild_text` und `bild_text2`.
+SCHEMA_FASSUNG = 3
 
 # Zustände eines Projekts.
 PROJEKT_AKTIV = "aktiv"
@@ -111,6 +112,12 @@ CREATE TABLE IF NOT EXISTS fassungen (
     -- ein drittes dazu, ist die Tabelle fällig - dann weiß man auch, wie
     -- viele es werden.
     bild_pfad2  TEXT,
+    -- Was auf dem Bild zu sehen ist, für Menschen, die es nicht sehen.
+    -- Gehört zum Bild, nicht zum Konto: Bis zum 2026-11-29 holte der
+    -- Versand die Beschreibung aus den Kontodaten - wo es nie ein solches
+    -- Feld gab. Jeder gesendete Beitrag ging deshalb ohne sie raus.
+    bild_text   TEXT    NOT NULL DEFAULT '',
+    bild_text2  TEXT    NOT NULL DEFAULT '',
     versandart  TEXT    NOT NULL DEFAULT 'schnittstelle',
     zustand     TEXT    NOT NULL DEFAULT 'offen',
     -- Was Claude nicht entscheiden konnte. Steht hier drin, ist der Beitrag
@@ -276,6 +283,17 @@ class Ablage:
             # Spalte an - die vorhandenen Bilder bleiben, wo sie sind.
             if "bild_pfad2" not in self._spalten("fassungen"):
                 self.db.execute("ALTER TABLE fassungen ADD COLUMN bild_pfad2 TEXT")
+
+        if von < 3:
+            # Bildbeschreibungen. Leer heißt »noch keine« - bestehende
+            # Fassungen gehen damit weiter wie bisher raus, nur dass die
+            # Oberfläche jetzt danach fragt.
+            vorhanden = self._spalten("fassungen")
+            for spalte in ("bild_text", "bild_text2"):
+                if spalte not in vorhanden:
+                    self.db.execute(
+                        f"ALTER TABLE fassungen ADD COLUMN {spalte} "
+                        "TEXT NOT NULL DEFAULT ''")
 
         if von != SCHEMA_FASSUNG:
             self.db.execute("UPDATE schema_stand SET fassung = ?",
@@ -499,10 +517,18 @@ class Ablage:
                 )
                 # Das zweite Bild wandert mit. Es war eine Handauswahl; wer
                 # denselben Beitrag wiederholt, will sie nicht neu treffen.
-                if fassung["bild_pfad2"]:
-                    self.db.execute(
-                        "UPDATE fassungen SET bild_pfad2 = ? WHERE id = ?",
-                        (fassung["bild_pfad2"], nummer))
+                # Dasselbe gilt für die Bildbeschreibungen: Die Bilder sind
+                # dieselben, also gilt auch, was darauf zu sehen ist.
+                nachtrag = {
+                    "bild_pfad2": fassung["bild_pfad2"],
+                    "bild_text": fassung["bild_text"],
+                    "bild_text2": fassung["bild_text2"],
+                }
+                for spalte, wert in nachtrag.items():
+                    if wert:
+                        self.db.execute(
+                            f"UPDATE fassungen SET {spalte} = ? WHERE id = ?",
+                            (wert, nummer))
             self.db.commit()
         return neu
 
@@ -695,6 +721,8 @@ class Ablage:
         schlagworte: str | None = None,
         bild_pfad: str | None = None,
         bild_pfad2: str | None = None,
+        bild_text: str | None = None,
+        bild_text2: str | None = None,
     ) -> None:
         """Übernimmt, was von Hand geändert wurde.
 
@@ -713,6 +741,12 @@ class Ablage:
         if bild_pfad2 is not None:
             felder.append("bild_pfad2 = ?")
             werte.append(bild_pfad2)
+        if bild_text is not None:
+            felder.append("bild_text = ?")
+            werte.append(bild_text)
+        if bild_text2 is not None:
+            felder.append("bild_text2 = ?")
+            werte.append(bild_text2)
         werte.append(fassung_id)
 
         self.db.execute(

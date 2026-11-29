@@ -272,6 +272,26 @@ button { font: inherit; cursor: pointer; }
 .bildreihe { display: flex; gap: 8px; align-items: flex-start; }
 .bildreihe .vorschau { min-width: 0; flex: 1; }
 
+/* Die Bildbeschreibung sitzt direkt unter dem Bild - beschreiben kann nur,
+   wer hinsieht. Kleiner gesetzt als der Textkasten darunter: Es ist eine
+   Angabe zum Bild, nicht der Beitrag selbst. */
+.bildtext {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+}
+.bildtext span { display: block; margin-bottom: 2px; }
+.bildtext input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+  background: var(--grund);
+  color: inherit;
+  font: inherit;
+}
+
 /* Wohin die Bilder gelegt wurden. Der Pfad steht in einem eigenen Feld und
    nicht im Fließtext - man will ihn herausnehmen, nicht lesen. */
 .ablageort {

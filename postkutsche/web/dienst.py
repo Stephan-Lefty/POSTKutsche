@@ -628,6 +628,8 @@ class Behandler(BaseHTTPRequestHandler):
                         "bild_pfad2": f["bild_pfad2"],
                         "bild2": (f"/bild/{int(f['id'])}?nr=2"
                                   if f["bild_pfad2"] else None),
+                        "bild_text": f["bild_text"],
+                        "bild_text2": f["bild_text2"],
                         "versandart": f["versandart"],
                         "zustand": f["zustand"],
                         "rueckfrage": f["rueckfrage"],
@@ -962,6 +964,11 @@ class Behandler(BaseHTTPRequestHandler):
                 int(rumpf["fassung"]),
                 str(rumpf["text"]),
                 rumpf.get("schlagworte"),
+                # Die Bildbeschreibungen kommen nur mit, wenn die Oberfläche
+                # sie schickt. Eine ältere schickt sie nicht - dann bleibt
+                # stehen, was da ist, statt gelöscht zu werden.
+                bild_text=rumpf.get("bild_text"),
+                bild_text2=rumpf.get("bild_text2"),
             )
             self._json({"fassung": int(rumpf["fassung"]), "von_hand": True})
 

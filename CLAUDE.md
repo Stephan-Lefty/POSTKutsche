@@ -3,6 +3,37 @@
 Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 [TODO.md](TODO.md), wiederholt sie nicht.
 
+## Hier war Schluss (Stand 2026-11-29)
+
+798 Tests. Ein Fehler, der seit dem ersten Mastodon-Versand mitlief und
+nichts kaputtmachte – deshalb fiel er nie auf.
+
+**Bildbeschreibungen gingen nie mit.** In `_eine_fassung` stand
+`bildbeschreibung=konto.get("bildbeschreibung", "")`. Ein Feld dieses
+Namens gab es in `konten` nie; `.get` lieferte brav den Vorgabewert, und
+jeder gesendete Beitrag erschien mit einem Bild ohne Alternativtext. Nichts
+schlug fehl, nichts wurde gemeldet – der Versand gelang ja. Gefunden beim
+Einrichten des Mastodon-Kontos für Naturlust, nicht durch einen Test.
+
+**Die Beschreibung gehört zur Fassung.** Ein Konto hat viele Bilder, und
+jedes zeigt etwas anderes – eine Beschreibung pro Konto ergibt keinen Sinn.
+Schemafassung 3 bringt `bild_text` und `bild_text2`, parallel zu den beiden
+Bildspalten. Zwei und nicht eine: Über die Schnittstelle geht zwar nur das
+erste Bild raus, aber das zweite wird von Hand gepostet und braucht dort
+genauso eine Beschreibung.
+
+**Das Eingabefeld steht unter dem Bild**, nicht unter dem Textkasten.
+Beschreiben kann nur, wer hinsieht; ein Feld weiter unten füllt man aus dem
+Gedächtnis. Mitgeschickt wird es nur, wenn es da ist – sonst löschte ein
+leerer Wert die vorhandene Beschreibung.
+
+**Beim Wiederholen wandert sie mit**, wie das zweite Bild. Dasselbe Bild
+zeigt dasselbe; wer einen Beitrag wiederholt, will das nicht neu tippen.
+
+**Wofür das gebraucht wurde:** Am selben Tag sind 16 Mastodon-Fassungen für
+Naturlust angelegt worden – die 15 jüngsten Beiträge plus Adventskalender.
+Auf Mastodon ist der Alternativtext keine Höflichkeit, sondern erwartet.
+
 ## Hier war Schluss (Stand 2026-10-29)
 
 789 Tests. Ein Tag, an dem nichts gebaut werden musste und doch zwei Dinge

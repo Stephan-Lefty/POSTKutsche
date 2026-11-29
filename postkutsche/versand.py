@@ -63,6 +63,9 @@ def faellige(ablage, bis: str | None = None) -> list[dict[str, Any]]:
                 # vorbehalten; die Oberfläche sagt das, statt es
                 # stillschweigend fallenzulassen.
                 "bild_pfad": fassung["bild_pfad"],
+                # Was auf dem Bild zu sehen ist. Gehört zur Fassung, denn
+                # jedes Bild zeigt etwas anderes.
+                "bild_text": fassung["bild_text"],
             })
     return offen
 
@@ -159,7 +162,11 @@ def _eine_fassung(eintrag: dict[str, Any],
             token=zugaenge.holen(konto["kennung"]),
             text=text,
             bild=bild,
-            bildbeschreibung=konto.get("bildbeschreibung", ""),
+            # Aus der Fassung, nicht aus dem Konto. Bis zum 2026-11-29 stand
+            # hier konto.get("bildbeschreibung") - ein Feld, das es in der
+            # Kontotabelle nie gab. Die Beschreibung war damit immer leer,
+            # und jeder gesendete Beitrag ging ohne sie raus.
+            bildbeschreibung=eintrag.get("bild_text") or "",
             # Derselbe Schlüssel über Wiederholungen hinweg: Bricht die
             # Verbindung nach dem Anlegen ab, erzeugt der zweite Versuch
             # keinen zweiten Beitrag.

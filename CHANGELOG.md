@@ -28,6 +28,25 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Bildbeschreibungen gingen nie mit** (2026-11-29). `_eine_fassung` holte
+  sie mit `konto.get("bildbeschreibung", "")` aus den Kontodaten – ein Feld,
+  das es in der Tabelle `konten` nie gab. Der Ausdruck lieferte deshalb
+  immer einen leeren String, und **jeder über die Schnittstelle gesendete
+  Beitrag erschien mit einem Bild ohne Alternativtext.** Aufgefallen ist es
+  niemandem, weil der Versand ja gelang.
+
+  Die Beschreibung gehört zur Fassung, nicht zum Konto: Jedes Bild zeigt
+  etwas anderes, ein Konto hat viele Bilder. Schemafassung 3 bringt dafür
+  `fassungen.bild_text` und `bild_text2`, die Oberfläche ein Eingabefeld
+  direkt unter jedem Bild – beschreiben kann nur, wer hinsieht.
+
+  Auf Mastodon ist das keine Kür. Dort wird danach gefragt, und ein Bild
+  ohne Beschreibung schließt alle aus, die es nicht sehen können.
+
+  Bestehende Ablagen wandern von selbst; vorhandene Fassungen bekommen leere
+  Felder und gehen weiter wie bisher raus. Beim Wiederholen eines Beitrags
+  wandert die Beschreibung mit – dasselbe Bild zeigt dasselbe.
+
 - **»Antwortet nicht« sagt jetzt, warum** (2026-10-29). Eine Dreiviertelstunde
   stand in der Oberfläche »Claude Code antwortet nicht. Installiert?«, während
   Claude Code installiert war und »Failed to authenticate: OAuth session

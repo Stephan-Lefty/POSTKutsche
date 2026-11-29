@@ -129,6 +129,49 @@ class WasRausgeht(Basis):
         self.assertEqual(self.ablage.beitrag(nummer)["zustand"], BEITRAG_ERLEDIGT)
 
 
+class Bildbeschreibung(Basis):
+    """Was auf dem Bild zu sehen ist, muss mitgehen.
+
+    Bis zum 2026-11-29 holte `_eine_fassung` die Beschreibung aus den
+    Kontodaten – ein Feld, das es dort nie gab. Jeder Beitrag ging ohne
+    sie raus, und niemand merkte es: Der Versand gelang ja.
+    """
+
+    def _mit_bild(self, beschreibung):
+        nummer = self._beitrag()
+        fassung = int(self.ablage.fassungen(nummer)[0]["id"])
+        self.ablage.fassung_bearbeiten(
+            fassung, "Ein Text.", bild_text=beschreibung)
+        return nummer
+
+    def test_beschreibung_geht_mit(self):
+        self._mit_bild("Zwei Wanderer vor verschneiten Gipfeln")
+        _, gesendet = self._senden()
+        self.assertEqual(gesendet.call_args[1]["bildbeschreibung"],
+                         "Zwei Wanderer vor verschneiten Gipfeln")
+
+    def test_ohne_beschreibung_bleibt_sie_leer(self):
+        # Kein Fehler: Alte Fassungen haben keine, sie sollen trotzdem raus.
+        self._beitrag()
+        _, gesendet = self._senden()
+        self.assertEqual(gesendet.call_args[1]["bildbeschreibung"], "")
+
+    def test_kommt_aus_der_fassung_nicht_aus_dem_konto(self):
+        # Der alte Fehler in Reinform: Stünde im Konto etwas, dürfte es
+        # trotzdem nicht gewinnen – zwei Fassungen zeigen zwei Bilder.
+        self._mit_bild("Aus der Fassung")
+        antwort = {"id": "1", "url": "https://m.example/@x/1"}
+        konten = {"mastodon": {"kennung": "probe",
+                               "instanz": "https://m.example",
+                               "bildbeschreibung": "Aus dem Konto"}}
+        with mock.patch("postkutsche.zugaenge.holen", return_value="geheim"), \
+             mock.patch("postkutsche.netzwerke.mastodon.senden",
+                        return_value=antwort) as gesendet:
+            versand.senden(self.ablage, konten, melden=lambda *a: None)
+        self.assertEqual(gesendet.call_args[1]["bildbeschreibung"],
+                         "Aus der Fassung")
+
+
 class WennEsSchiefgeht(Basis):
     def test_fehler_wird_vermerkt_statt_verschluckt(self):
         nummer = self._beitrag()

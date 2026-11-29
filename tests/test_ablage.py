@@ -856,6 +856,22 @@ class SchemaWandern(unittest.TestCase):
         with Ablage(self.pfad) as a:
             self.assertIn("bild_pfad2", a._spalten("fassungen"))
 
+    def test_die_bildbeschreibungen_kommen_dazu(self):
+        # Fassung 3: Sie werden aus Stand 1 in einem Zug mit angehaengt.
+        with Ablage(self.pfad) as a:
+            spalten = a._spalten("fassungen")
+        self.assertIn("bild_text", spalten)
+        self.assertIn("bild_text2", spalten)
+
+    def test_alte_fassungen_haben_leere_beschreibungen(self):
+        # Leer und nicht NULL: Der Versand gibt den Wert weiter, und
+        # Mastodon nimmt keinen Nullwert.
+        with Ablage(self.pfad) as a:
+            zeile = a.db.execute(
+                "SELECT bild_text, bild_text2 FROM fassungen").fetchone()
+        self.assertEqual(zeile["bild_text"], "")
+        self.assertEqual(zeile["bild_text2"], "")
+
 
 class ZweiBilder(Basis):
     """Zwei Bilder je Fassung, in fester Reihenfolge."""
@@ -901,3 +917,46 @@ class ZweiBilder(Basis):
         fassung = self.ablage.fassungen(neu)[0]
         self.assertEqual(fassung["bild_pfad"], "/bilder/eins.jpg")
         self.assertEqual(fassung["bild_pfad2"], "/bilder/zwei.jpg")
+
+
+class Bildbeschreibungen(Basis):
+    """Was auf dem Bild zu sehen ist – je Bild, nicht je Konto."""
+
+    def setUp(self):
+        super().setUp()
+        projekt = self.ablage.projekt_anlegen("p", "P", "https://p.example",
+                                              "seitenkarte")
+        self.beitrag = self.ablage.beitrag_anlegen(projekt.id,
+                                                   "2026-09-01T08:00:00Z")
+        self.fassung = self.ablage.fassung_setzen(
+            self.beitrag, "mastodon", "Text", bild_pfad="/bilder/eins.jpg")
+
+    def _zeile(self, fassung_id=None):
+        return self.ablage.db.execute(
+            "SELECT * FROM fassungen WHERE id = ?",
+            (fassung_id or self.fassung,)).fetchone()
+
+    def test_leer_am_anfang(self):
+        self.assertEqual(self._zeile()["bild_text"], "")
+
+    def test_laesst_sich_setzen(self):
+        self.ablage.fassung_bearbeiten(self.fassung, "Text",
+                                       bild_text="Zwei Wanderer am Grat")
+        self.assertEqual(self._zeile()["bild_text"], "Zwei Wanderer am Grat")
+
+    def test_ohne_angabe_bleibt_sie_stehen(self):
+        # Eine ältere Oberfläche schickt das Feld nicht mit. Dann darf die
+        # vorhandene Beschreibung nicht stillschweigend verschwinden.
+        self.ablage.fassung_bearbeiten(self.fassung, "Text",
+                                       bild_text="Bleibt stehen")
+        self.ablage.fassung_bearbeiten(self.fassung, "Anderer Text")
+        self.assertEqual(self._zeile()["bild_text"], "Bleibt stehen")
+
+    def test_wiederholen_nimmt_sie_mit(self):
+        # Dasselbe Bild zeigt dasselbe – wer wiederholt, will nicht neu tippen.
+        self.ablage.fassung_bearbeiten(self.fassung, "Text",
+                                       bild_text="Zwei Wanderer am Grat")
+        neu = self.ablage.beitrag_wiederholen(self.beitrag,
+                                              "2026-10-01T08:00:00Z")
+        self.assertEqual(self.ablage.fassungen(neu)[0]["bild_text"],
+                         "Zwei Wanderer am Grat")
