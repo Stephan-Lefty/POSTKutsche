@@ -128,7 +128,7 @@ def entwerfen(
 
         for netz in netzwerke:
             f = fassungen[netz]
-            ablage.fassung_setzen(
+            nummer_f = ablage.fassung_setzen(
                 beitrag, netz, f["text"], f["schlagworte"],
                 bild,
                 # Die Rückfrage muss mit. Ohne sie wird sie zwar auf der
@@ -137,6 +137,16 @@ def entwerfen(
                 # sollte die Rückfrage verhindern.
                 rueckfrage=f.get("rueckfrage"),
             )
+            # Die Bildbeschreibung kommt aus der Quelle, nicht vom Modell:
+            # Was auf dem Bild zu sehen ist, weiß die Mediathek, und wer es
+            # erfinden lässt, bekommt eine Beschreibung, die zum Text passt
+            # statt zum Bild. Fehlt sie dort, bleibt das Feld leer und die
+            # Oberfläche fragt danach.
+            if bild and inhalt.get("bild_text"):
+                ablage.db.execute(
+                    "UPDATE fassungen SET bild_text = ? WHERE id = ?",
+                    (inhalt["bild_text"], nummer_f))
+                ablage.db.commit()
             zeichen = len(f["text"])
             hinweis = f"  ? {f['rueckfrage']}" if f["rueckfrage"] else ""
             melden(f"  {netz:<10} {zeichen:>4} Zeichen{hinweis}")

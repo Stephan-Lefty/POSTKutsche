@@ -47,6 +47,16 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   Felder und gehen weiter wie bisher raus. Beim Wiederholen eines Beitrags
   wandert die Beschreibung mit – dasselbe Bild zeigt dasselbe.
 
+  **Die WordPress-Quelle liefert sie gleich mit.** `beitraege` und `beitrag`
+  geben jetzt `bild_text` zurück – den Alternativtext des Beitragsbilds aus
+  der Mediathek –, und `entwerfen` schreibt ihn in die Fassung. Damit steht
+  die Kette von der Mediathek bis zum veröffentlichten Beitrag.
+
+  Geschrieben wird sie nicht vom Modell: Was auf dem Bild zu sehen ist, weiß
+  die Mediathek. Wer es erfinden lässt, bekommt eine Beschreibung, die zum
+  Text passt statt zum Bild. Fehlt sie dort, bleibt das Feld leer und die
+  Oberfläche fragt danach.
+
 - **»Antwortet nicht« sagt jetzt, warum** (2026-10-29). Eine Dreiviertelstunde
   stand in der Oberfläche »Claude Code antwortet nicht. Installiert?«, während
   Claude Code installiert war und »Failed to authenticate: OAuth session

@@ -339,6 +339,7 @@ def _aufbereiten(eintrag: dict[str, Any]) -> dict[str, Any]:
         "text": _kuerzen(entmarken(inhalt_roh)),
         "adresse": eintrag.get("link", ""),
         "bild_adresse": _bild(eintrag, inhalt_roh),
+        "bild_text": _bildbeschreibung(eintrag),
         "veroeffentlicht": _zeitpunkt(eintrag),
         "kategorien": _kategorien(eintrag),
     }
@@ -380,6 +381,23 @@ def _bild(eintrag: dict[str, Any], inhalt_roh: str) -> str | None:
         # abzubrechen. Der Kalender zeigt dann eine Warnung.
         return None
     return angaben.get("image") or None
+
+
+def _bildbeschreibung(eintrag: dict[str, Any]) -> str:
+    """Der Alternativtext des Beitragsbilds aus der Mediathek.
+
+    Nur vom Beitragsbild, nicht von Bildern aus dem Text oder aus og:image:
+    Dort steht die Beschreibung entweder gar nicht oder sie gehört zu einem
+    anderen Bild als dem, das hier ausgewählt wurde.
+
+    Leer ist in Ordnung – dann fragt die Oberfläche danach. Was nicht in
+    Ordnung wäre: eine Beschreibung, die zu einem anderen Bild gehört.
+    """
+    medien = (eintrag.get("_embedded") or {}).get("wp:featuredmedia") or []
+    for medium in medien:
+        if isinstance(medium, dict) and medium.get("source_url"):
+            return str(medium.get("alt_text") or "").strip()
+    return ""
 
 
 def _zeitpunkt(eintrag: dict[str, Any]) -> str | None:

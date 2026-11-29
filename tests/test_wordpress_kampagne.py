@@ -557,8 +557,25 @@ class EinzelnerBeitrag(unittest.TestCase):
         # Die Wochenplanung soll nicht wissen müssen, woher ein Beitrag kommt.
         gefunden = self._beitrag()
         self.assertEqual(set(gefunden), {"fremd_id", "titel", "text", "adresse",
-                                         "bild_adresse", "veroeffentlicht",
-                                         "kategorien"})
+                                         "bild_adresse", "bild_text",
+                                         "veroeffentlicht", "kategorien"})
+
+    def test_die_bildbeschreibung_kommt_aus_der_mediathek(self):
+        # Sie wird nicht erfunden: Was auf dem Bild zu sehen ist, weiß die
+        # Mediathek. Ein Modell schriebe etwas, das zum Text passt.
+        roh = dict(self.ROH)
+        roh["_embedded"] = {
+            "wp:featuredmedia": [{"source_url": "https://blog.example/b.jpg",
+                                  "alt_text": "Zwei Wanderer am Grat"}],
+            "wp:term": [[{"name": "Wandern"}]],
+        }
+        self.assertEqual(self._beitrag(roh)["bild_text"],
+                         "Zwei Wanderer am Grat")
+
+    def test_ohne_alternativtext_bleibt_sie_leer(self):
+        # Leer ist in Ordnung - die Oberfläche fragt dann danach. Geraten
+        # wird nicht.
+        self.assertEqual(self._beitrag()["bild_text"], "")
 
     def test_hier_wird_eingebettet_geholt(self):
         # Anders als bei der Liste: Jetzt werden Bild und Begriffe gebraucht.

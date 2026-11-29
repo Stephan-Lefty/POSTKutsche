@@ -5,7 +5,7 @@ Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 
 ## Hier war Schluss (Stand 2026-11-29)
 
-798 Tests. Ein Fehler, der seit dem ersten Mastodon-Versand mitlief und
+800 Tests. Ein Fehler, der seit dem ersten Mastodon-Versand mitlief und
 nichts kaputtmachte – deshalb fiel er nie auf.
 
 **Bildbeschreibungen gingen nie mit.** In `_eine_fassung` stand
@@ -29,6 +29,19 @@ leerer Wert die vorhandene Beschreibung.
 
 **Beim Wiederholen wandert sie mit**, wie das zweite Bild. Dasselbe Bild
 zeigt dasselbe; wer einen Beitrag wiederholt, will das nicht neu tippen.
+
+**Die Kette reicht jetzt von der Mediathek bis zum Beitrag.**
+`quellen/wordpress.py` liefert `bild_text` mit – den Alternativtext des
+Beitragsbilds –, `entwerfen` schreibt ihn in die Fassung, der Versand gibt
+ihn weiter. Nur vom *Beitragsbild*, nicht von Bildern aus dem Text oder aus
+og:image: Dort gehört die Beschreibung zu einem anderen Bild als dem, das
+ausgewählt wurde.
+
+**Geschrieben wird sie nicht vom Modell.** Was auf dem Bild zu sehen ist,
+weiß die Mediathek. Wer es erfinden lässt, bekommt eine Beschreibung, die
+zum Text passt statt zum Bild – am 2026-11-29 auf naturlust.net gesehen, wo
+zwei Alternativtexte die Wanderung benannten statt das Motiv (»Mit dem Rad
+durchs Karwendeltal« bei einem Bild ohne Rad).
 
 **Wofür das gebraucht wurde:** Am selben Tag sind 16 Mastodon-Fassungen für
 Naturlust angelegt worden – die 15 jüngsten Beiträge plus Adventskalender.
