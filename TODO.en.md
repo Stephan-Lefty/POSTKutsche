@@ -9,6 +9,21 @@ aren't deleted, they move down — with the date they were done.
 
 ### Next up
 
+- **Sending picks accounts per network, not per project.** `konten_lesen`
+  builds a network → account map across *all* accounts; which project a
+  version belongs to plays no part. If a second project has a Mastodon
+  version set to `schnittstelle`, it goes out through whichever account is
+  registered for Mastodon — currently the Naturlust profile.
+
+  On 2026-11-30 this was not yet a risk: the other projects only had
+  Facebook versions pending, and no account exists for Facebook. It becomes
+  real as soon as someone creates a Mastodon version for a second project.
+
+  The `projekt_konten` table already exists and `konten_von(projekt_id)`
+  reads it — just not the sending path. There, the project's own account
+  should be looked up per version; if none is assigned, the version must be
+  left alone with a clear message rather than sent.
+
 - **Aborted connections fill the journal.** If the browser closes the
   connection while the service is reading the 132 category pages, two nested
   `BrokenPipeError` tracebacks land in the log – one from sending the

@@ -10,6 +10,22 @@ wurde.
 
 ### Als Nächstes
 
+- **Der Versand wählt Konten netzwerkweit, nicht projektbezogen.**
+  `konten_lesen` baut eine Zuordnung Netzwerk → Konto über *alle* Konten;
+  zu welchem Projekt eine Fassung gehört, spielt dabei keine Rolle. Hat ein
+  zweites Projekt eine Mastodon-Fassung auf `schnittstelle`, geht sie über
+  das Konto hinaus, das zufällig für Mastodon eingetragen ist – derzeit also
+  auf dem Profil von Naturlust.
+
+  Am 30.11.2026 bestand die Gefahr nicht, weil die anderen Projekte nur
+  Facebook-Fassungen offen hatten und dafür kein Konto existiert. Sie wird
+  akut, sobald jemand für ein zweites Projekt eine Mastodon-Fassung anlegt.
+
+  Die Tabelle `projekt_konten` gibt es bereits, und `konten_von(projekt_id)`
+  liest sie auch – nur nicht der Versand. Dort müsste je Fassung das Konto
+  des Projekts gesucht werden; ist keines zugeordnet, gehört die Fassung
+  nicht gesendet, sondern mit einer klaren Meldung liegengelassen.
+
 - **Abgebrochene Verbindungen füllen das Journal.** Schließt der Browser die
   Verbindung, während der Dienst die 132 Kategorieseiten liest, stehen zwei
   verschachtelte `BrokenPipeError`-Rückverfolgungen im Protokoll – eine vom
